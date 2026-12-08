@@ -133,7 +133,7 @@ cargo xwin clippy --locked --target x86_64-pc-windows-msvc --workspace -- -D war
 - CI 在推送 `master` / `main`、向这些分支提交 PR、手动触发或推送 `v*` 标签时构建 Linux、Windows 和 Android 包。
 - 推送 `v*` 标签后，三端构建全部成功才发布 GitHub Release。
 - Linux 安装包解压后运行 `bash install.sh`：普通用户安装到 `~/.local`，root 安装到 `/usr/local`。
-- Linux 产物动态链接 glibc，并非 AppImage；可用 `ldd portalo` 检查缺少的运行库。
+- Linux x86_64 包在 Ubuntu 22.04 上构建，动态链接 glibc（非 AppImage），兼容基线为 **glibc 2.35**。用 `getconf GNU_LIBC_VERSION` 查看本机版本，用 `ldd ./portalo` 检查缺少的运行库。
 
 ## 连接与协议
 

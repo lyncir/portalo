@@ -15,7 +15,9 @@ jobs:
   # -------------------- 1. Linux 构建与测试 (x86_64) --------------------
   build-linux:
     name: Build Linux (x86_64)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    env:
+      GLIBC_BASELINE: '2.35'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,6 +35,8 @@ jobs:
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-glibc-${{ env.GLIBC_BASELINE }}
 
       - name: Run unit and library tests
         run: cargo test --locked --workspace --lib
@@ -42,6 +46,18 @@ jobs:
 
       - name: Build binary
         run: cargo build --release --locked --bin portalo
+
+      - name: Check glibc requirements
+        shell: bash
+        run: |
+          required=$(LC_ALL=C readelf --wide --version-info target/release/portalo |
+            awk '$2 == "Name:" && $3 ~ /^GLIBC_/ { print $3 }' | sort -V | tail -n 1)
+          echo "Highest required glibc symbol version: ${required:?No GLIBC requirements found}"
+          if [[ ! $required =~ ^GLIBC_[0-9]+(\.[0-9]+)+$ ]] ||
+             ! dpkg --compare-versions "${required#GLIBC_}" le "$GLIBC_BASELINE"; then
+            echo "::error::portalo requires $required; maximum allowed is GLIBC_$GLIBC_BASELINE"
+            exit 1
+          fi
 
       - name: Package Linux artifact
         run: |
